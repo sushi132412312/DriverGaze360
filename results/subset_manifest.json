@@ -1,0 +1,226 @@
+{
+  "repo": "dfki-av/drivergaze360",
+  "revision": "9c25c0e33f259ffb247829b290d289f63bf48c17",
+  "seed": 123,
+  "fraction": 0.1,
+  "splits": {
+    "train": {
+      "total_recordings": 306,
+      "total_clips": 61784,
+      "selected_clips": 6066,
+      "recordings": [
+        {
+          "path": "dataset/train/C001/005/001",
+          "frames": 10313,
+          "clips": 1284,
+          "packed_bytes": 3673186817
+        },
+        {
+          "path": "dataset/train/C001/006/001-1",
+          "frames": 3720,
+          "clips": 460,
+          "packed_bytes": 1747442738
+        },
+        {
+          "path": "dataset/train/C004/007/002",
+          "frames": 742,
+          "clips": 87,
+          "packed_bytes": 267587757
+        },
+        {
+          "path": "dataset/train/C004/012/001",
+          "frames": 743,
+          "clips": 88,
+          "packed_bytes": 312772957
+        },
+        {
+          "path": "dataset/train/C006/007/004",
+          "frames": 811,
+          "clips": 96,
+          "packed_bytes": 275052654
+        },
+        {
+          "path": "dataset/train/C006/008/006",
+          "frames": 433,
+          "clips": 49,
+          "packed_bytes": 159028711
+        },
+        {
+          "path": "dataset/train/C006/009/005",
+          "frames": 424,
+          "clips": 48,
+          "packed_bytes": 145435064
+        },
+        {
+          "path": "dataset/train/C006/011/001",
+          "frames": 872,
+          "clips": 104,
+          "packed_bytes": 198217185
+        },
+        {
+          "path": "dataset/train/C006/011/003",
+          "frames": 500,
+          "clips": 57,
+          "packed_bytes": 160591835
+        },
+        {
+          "path": "dataset/train/C008/003/001-2",
+          "frames": 2538,
+          "clips": 312,
+          "packed_bytes": 1006484817
+        },
+        {
+          "path": "dataset/train/C009/003/001",
+          "frames": 342,
+          "clips": 37,
+          "packed_bytes": 111648945
+        },
+        {
+          "path": "dataset/train/C010/005/001-1",
+          "frames": 2310,
+          "clips": 283,
+          "packed_bytes": 826557984
+        },
+        {
+          "path": "dataset/train/C010/007/001-2",
+          "frames": 2040,
+          "clips": 250,
+          "packed_bytes": 819080676
+        },
+        {
+          "path": "dataset/train/C015/006/001",
+          "frames": 1071,
+          "clips": 129,
+          "packed_bytes": 407090683
+        },
+        {
+          "path": "dataset/train/C015/006/002",
+          "frames": 862,
+          "clips": 102,
+          "packed_bytes": 341872667
+        },
+        {
+          "path": "dataset/train/C015/009/004",
+          "frames": 690,
+          "clips": 81,
+          "packed_bytes": 185749014
+        },
+        {
+          "path": "dataset/train/C015/010/002",
+          "frames": 708,
+          "clips": 83,
+          "packed_bytes": 328638213
+        },
+        {
+          "path": "dataset/train/C015/010/003",
+          "frames": 698,
+          "clips": 82,
+          "packed_bytes": 295989792
+        },
+        {
+          "path": "dataset/train/C015/014/001",
+          "frames": 13012,
+          "clips": 1621,
+          "packed_bytes": 4797591457
+        },
+        {
+          "path": "dataset/train/C016/001/003",
+          "frames": 710,
+          "clips": 83,
+          "packed_bytes": 274250523
+        },
+        {
+          "path": "dataset/train/C016/001/004",
+          "frames": 581,
+          "clips": 67,
+          "packed_bytes": 219448308
+        },
+        {
+          "path": "dataset/train/C016/003/002",
+          "frames": 452,
+          "clips": 51,
+          "packed_bytes": 150640176
+        },
+        {
+          "path": "dataset/train/C016/006/003",
+          "frames": 349,
+          "clips": 38,
+          "packed_bytes": 120192665
+        },
+        {
+          "path": "dataset/train/C017/003/001",
+          "frames": 1394,
+          "clips": 169,
+          "packed_bytes": 459163392
+        },
+        {
+          "path": "dataset/train/C017/011/003",
+          "frames": 500,
+          "clips": 57,
+          "packed_bytes": 201470805
+        },
+        {
+          "path": "dataset/train/C019/006/002",
+          "frames": 731,
+          "clips": 86,
+          "packed_bytes": 179070034
+        },
+        {
+          "path": "dataset/train/C019/007/004",
+          "frames": 695,
+          "clips": 82,
+          "packed_bytes": 225609268
+        },
+        {
+          "path": "dataset/train/C020/001/001",
+          "frames": 802,
+          "clips": 95,
+          "packed_bytes": 281088816
+        },
+        {
+          "path": "dataset/train/C020/004/002",
+          "frames": 723,
+          "clips": 85,
+          "packed_bytes": 255928016
+        }
+      ]
+    },
+    "val": {
+      "total_recordings": 71,
+      "total_clips": 60002,
+      "selected_clips": 6138,
+      "recordings": [
+        {
+          "path": "dataset/val/C002/006/001",
+          "frames": 17825,
+          "clips": 2223,
+          "packed_bytes": 6032601034
+        },
+        {
+          "path": "dataset/val/C003/012/001-2",
+          "frames": 157,
+          "clips": 14,
+          "packed_bytes": 70028717
+        },
+        {
+          "path": "dataset/val/C004/004/001",
+          "frames": 24080,
+          "clips": 3005,
+          "packed_bytes": 8301770086
+        },
+        {
+          "path": "dataset/val/C009/002/001-3",
+          "frames": 6660,
+          "clips": 827,
+          "packed_bytes": 2657105432
+        },
+        {
+          "path": "dataset/val/C017/012/002",
+          "frames": 593,
+          "clips": 69,
+          "packed_bytes": 182701337
+        }
+      ]
+    }
+  }
+}

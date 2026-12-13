@@ -1,0 +1,73 @@
+# =============================================================================
+# DriverGaze360 项目依赖清单（中文批注版）
+# -----------------------------------------------------------------------------
+# 说明：
+#   1. 本项目使用 uv 工具管理依赖，安装方式为：uv sync
+#   2. Python 版本要求 >= 3.12
+#   3. 核心框架：PyTorch + torchvision（视频 Transformer 骨干 + 图像处理管线）
+#   4. 标注 "⚠️ 当前代码未直接使用" 的包，是原仓库为推理(inference)等
+#      未公开部分预留的依赖，训练流程中不会被 import
+# =============================================================================
+
+[project]
+name = "drivergaze360"
+version = "v1.0.0"
+description = "high fov saliency prediction in autonomous driving"  # 项目简介：自动驾驶中的高视场角(FOV)显著图预测
+readme = "README.md"
+requires-python = ">=3.12"  # Python 版本要求：3.12 及以上
+
+dependencies = [
+    # ========================== 通用辅助工具类 ==========================
+    "dotmap>=1.3.30",                   # 字典增强库：支持用属性方式(d.key)访问字典
+                                        # ⚠️ 当前代码未直接使用（原仓库推理部分使用）
+    "einops>=0.8.1",                    # 张量重排库：用简洁语法做 reshape/permute 等操作
+                                        # ⚠️ 当前代码未直接使用
+    "kornia>=0.8.1",                    # 可微计算机视觉库：图像增强、几何变换等
+                                        # ⚠️ 当前代码未直接使用（当前用 torchvision.transforms 代替）
+    "numpy>=2.3.2",                     # 数值计算基础库
+                                        # 使用位置：utils/tflogger.py（图像数组处理）、train.py
+    "pandas>=2.3.2",                    # 表格数据处理库
+                                        # 使用位置：dataset/dataset.py 读取 sim_gaze_df.csv
+                                        #   （自车状态 + 视线注视点 gaze_x/gaze_y 数据）
+    "pyyaml>=6.0.2",                    # YAML 序列化库
+                                        # 使用位置：utils/tflogger.py 把训练参数 dump 成 YAML
+                                        #   文本记录到 TensorBoard（实验可复现）
+    "tqdm>=4.67.1",                     # 命令行进度条
+                                        # 使用位置：train.py（训练/验证循环进度）、
+                                        #   dataset/dataset.py（数据集文件校验进度）
+
+    # ========================= 深度学习框架核心 =========================
+    "torch>=2.8.0",                     # PyTorch 深度学习框架（整个项目的基础）
+    "torchvision>=0.23.0",              # PyTorch 官方视觉库，两处关键用途：
+                                        #   1) models/drivergaze360_net.py —— 提供 Swin3D-S 视频
+                                        #      骨干网络及 Kinetics-400 预训练权重
+                                        #   2) dataset/dataset.py —— 图像读取/解码
+                                        #      (read_file/decode_jpeg/decode_png) 与数据增强
+                                        #      transforms.v2（Resize/Normalize 等）
+    "torcheval>=0.0.7",                 # PyTorch 官方评估指标工具包
+                                        # 使用位置：train.py、utils/metrics.py
+                                        #   - Mean 累积器：跨 batch 累计损失/指标
+                                        #   - sync_and_compute：DDP 多卡训练时同步并聚合各卡指标
+    "timm>=1.0.19",                     # PyTorch Image Models：预训练视觉模型集合
+                                        # ⚠️ 当前代码未直接使用（骨干走 torchvision 的 Swin3D）
+    "pytorch-optimizer>=3.8.0",         # 第三方优化器扩展集合（AdamP 等）
+                                        # ⚠️ 当前代码未直接使用（当前用 torch.optim.AdamW）
+
+    # ======================== 计算机视觉 / 图像处理 ========================
+    "opencv-python>=4.11.0.86",         # OpenCV 图像处理库
+                                        # 使用位置：utils/tflogger.py
+                                        #   - applyColorMap：显著图转 JET 热力图
+                                        #   - addWeighted：热力图/分割彩图与 RGB 帧叠加可视化
+    "matplotlib>=3.10.6",               # 绘图库
+                                        # 使用位置：utils/tflogger.py 用 tab20 色板
+                                        #   (create_label_colormap) 生成分割标签的颜色映射表
+    "segmentation-models-pytorch>=0.5.0",  # 语义分割模型库（本项目只借用其损失函数）
+                                        # 使用位置：losses.py 的 DiceLoss、JaccardLoss(IoU 损失)，
+                                        #   与交叉熵共同构成语义分割头的损失
+
+    # =========================== 日志与可视化 ===========================
+    "tensorboard>=2.20.0",              # TensorBoard 训练可视化
+                                        # 使用位置：utils/tflogger.py 的 SummaryWriter
+                                        #   - add_scalar：损失曲线 / 各项评估指标
+                                        #   - add_image：预测显著图热力图、分割结果的叠加图
+]

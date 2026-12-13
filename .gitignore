@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Logs (keep final archived training logs under results/batch-2/)
+*.log
+!results/batch-2/A.log
+!results/batch-2/B.log
+
+# Model checkpoints, TensorBoard logs, caches and raw datasets
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.tar
+*.zip
+*.mp4
+events.out.tfevents*
+.dg360-rgb-*
+work/
+subset/
+unannotated/
+dataset/train/
+dataset/val/
+
+# Local office / presentation files and temporary locks
+*.pptx
+*.pdf
+~$*
+.~lock.*
+.DS_Store
+Thumbs.db
+.env
+.vscode/
+.idea/

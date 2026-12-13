@@ -1,0 +1,2 @@
+*.sh text eol=lf
+results/subset_manifest.json binary

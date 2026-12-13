@@ -1,0 +1,3 @@
+﻿split,recordings,all_recordings,clips,all_clips,percent
+train,29,306,6066,61784,9.818075877249774
+val,5,71,6138,60002,10.229659011366287
