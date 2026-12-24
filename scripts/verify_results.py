@@ -1,11 +1,13 @@
 """Verify archived DriverGaze360 ablation results and rebuild summary CSV tables.
 
-Uses only the Python standard library. Reads from `results/` and writes
-normalized tables to `results/tables/`.
+Uses the Python standard library. Pass --check to compare against the five
+committed tables without writing anything. Otherwise rebuild them after validation.
 """
 
+import argparse
 import csv
 import hashlib
+import io
 import json
 import math
 import re
@@ -17,42 +19,47 @@ RESULTS = ROOT / "results"
 RUN_DIR = RESULTS / "batch-2"
 COMP_DIR = RUN_DIR / "comparison"
 OUT_DIR = RESULTS / "tables"
-OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 METRICS = ["kld", "cc", "sim", "nss"]
 PAIRED_KEYS = [f"{g}_{m}" for m in METRICS for g in ("A", "B")]
 
 
-def write_csv(name: str, rows: list[dict]) -> None:
-    out_path = OUT_DIR / name
-    with out_path.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-        writer.writeheader()
-        writer.writerows(rows)
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ValueError(message)
+
+
+def render_csv(rows: list[dict]) -> str:
+    f = io.StringIO(newline="")
+    writer = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    return f.getvalue()
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Compare tables without writing files")
+    args = parser.parse_args()
+    tables = {}
     manifest_path = RESULTS / "subset_manifest.json"
     expected_sha = (RUN_DIR / "subset.sha256").read_text(encoding="utf-8").strip()
     actual_sha = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
-    assert actual_sha == expected_sha, f"SHA-256 mismatch: {actual_sha} != {expected_sha}"
+    require(actual_sha == expected_sha, f"SHA-256 mismatch: {actual_sha} != {expected_sha}")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     splits = manifest["splits"]
-    write_csv(
-        "01_split.csv",
-        [
-            {
-                "split": split_name,
-                "recordings": len(info["recordings"]),
-                "all_recordings": info["total_recordings"],
-                "clips": info["selected_clips"],
-                "all_clips": info["total_clips"],
-                "percent": 100.0 * info["selected_clips"] / info["total_clips"],
-            }
-            for split_name, info in splits.items()
-        ],
-    )
+    tables["01_split.csv"] = [
+        {
+            "split": split_name,
+            "recordings": len(info["recordings"]),
+            "all_recordings": info["total_recordings"],
+            "clips": info["selected_clips"],
+            "all_clips": info["total_clips"],
+            "percent": 100.0 * info["selected_clips"] / info["total_clips"],
+        }
+        for split_name, info in splits.items()
+    ]
 
     epochs: list[dict] = []
     for group in ("A", "B"):
@@ -63,9 +70,9 @@ def main() -> None:
             if "Train Loss:" in line
         ]
         metrics = [dict(re.findall(r"(\w+):\s*([-\d.]+)", line)) for line in lines if "Val metrics:" in line]
-        assert len(losses) == len(metrics) == 5, f"Unexpected epoch count for group {group}"
+        require(len(losses) == len(metrics) == 5, f"Unexpected epoch count for group {group}")
         for idx, (loss_m, score_map) in enumerate(zip(losses, metrics)):
-            assert loss_m is not None and int(loss_m.group(1)) == idx
+            require(loss_m is not None and int(loss_m.group(1)) == idx, f"Bad {group} epoch {idx}")
             epochs.append(
                 {
                     "group": group,
@@ -75,7 +82,7 @@ def main() -> None:
                     **{k: score_map.get(k, "") for k in METRICS + ["iou", "dice"]},
                 }
             )
-    write_csv("02_epochs.csv", epochs)
+    tables["02_epochs.csv"] = epochs
 
     with (COMP_DIR / "per_clip.csv").open(encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
@@ -83,8 +90,11 @@ def main() -> None:
     for row in rows:
         for key in PAIRED_KEYS + ["delta_kld"]:
             row[key] = float(row[key])
-            assert math.isfinite(row[key]), f"Non-finite value in {key}"
-        assert abs(row["B_kld"] - row["A_kld"] - row["delta_kld"]) < 1e-7
+            require(math.isfinite(row[key]), f"Non-finite value in {key}")
+        require(
+            abs(row["B_kld"] - row["A_kld"] - row["delta_kld"]) < 1e-7,
+            f"Incorrect KLD difference at {row['recording']} frame {row['frame']}",
+        )
 
     expected_clips = {
         (rec["path"].removeprefix("dataset/val/"), frame_idx + 16)
@@ -92,13 +102,16 @@ def main() -> None:
         for frame_idx in range(30, rec["frames"] - 16, 8)
     }
     actual_clips = {(r["recording"], int(r["frame"])) for r in rows}
-    assert actual_clips == expected_clips
-    assert len(rows) == len(expected_clips) == splits["val"]["selected_clips"] == 6138
+    require(actual_clips == expected_clips, "Clip identifiers differ from the validation manifest")
+    require(
+        len(rows) == len(expected_clips) == splits["val"]["selected_clips"] == 6138,
+        "Expected 6,138 unique validation clips",
+    )
 
     grouped: dict[str, list[dict]] = {}
     for row in rows:
         grouped.setdefault(row["recording"], []).append(row)
-    assert len(grouped) == 5
+    require(len(grouped) == 5, "Expected five validation recordings")
 
     def summarize(name: str, items: list[dict]) -> dict:
         entry = {
@@ -118,7 +131,7 @@ def main() -> None:
 
     by_recording = [summarize(rec_name, items) for rec_name, items in sorted(grouped.items())]
     overall = summarize("all_clips", rows)
-    write_csv("03_recordings.csv", by_recording + [overall])
+    tables["03_recordings.csv"] = by_recording + [overall]
 
     # Paper Table 6 values: (Attention, + AttObjSeg.)
     paper_ref = {
@@ -134,7 +147,11 @@ def main() -> None:
         rec_a = mean(r[f"A_{m}"] for r in by_recording)
         rec_b = mean(r[f"B_{m}"] for r in by_recording)
         for ep_row in (epochs[4], epochs[9]):
-            assert abs(float(ep_row[m]) - overall[f"{ep_row['group']}_{m}"]) < 6e-5
+            group = ep_row["group"]
+            require(
+                abs(float(ep_row[m]) - overall[f"{group}_{m}"]) < 6e-5,
+                f"Group {group} epoch 5 {m} does not match per-clip results",
+            )
         final_rows.append(
             {
                 "metric": m.upper(),
@@ -149,7 +166,7 @@ def main() -> None:
                 "recording_delta": rec_b - rec_a,
             }
         )
-    write_csv("04_final.csv", final_rows)
+    tables["04_final.csv"] = final_rows
 
     case_specs = [
         ("case-04.png", "C004/004/001", 16518),
@@ -160,13 +177,25 @@ def main() -> None:
     max_delta_kld = max(r["delta_kld"] for r in rows)
     for img_name, rec_name, frame_num in case_specs:
         matches = [r for r in rows if r["recording"] == rec_name and int(r["frame"]) == frame_num]
-        assert len(matches) == 1
+        require(len(matches) == 1, f"Expected one result for {img_name}")
         row = matches[0]
-        assert (COMP_DIR / img_name).read_bytes().startswith(b"\x89PNG")
+        require((COMP_DIR / img_name).read_bytes().startswith(b"\x89PNG"), f"Invalid PNG: {img_name}")
         if img_name.startswith("worst"):
-            assert row["delta_kld"] == max_delta_kld
+            require(row["delta_kld"] == max_delta_kld, "Wrong maximum KLD increase example")
         case_rows.append({"image": img_name, **row})
-    write_csv("05_cases.csv", case_rows)
+    tables["05_cases.csv"] = case_rows
+
+    if not args.check:
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+    for name, records in tables.items():
+        path = OUT_DIR / name
+        expected = render_csv(records)
+        if args.check:
+            require(path.is_file(), f"Missing archived table: {name}")
+            require(path.read_text(encoding="utf-8-sig") == expected, f"Table mismatch: {name}")
+        else:
+            path.write_text(expected, encoding="utf-8-sig", newline="")
+    print(f"{'Checked' if args.check else 'Rebuilt'} {len(tables)} summary tables")
 
     top_two_share = sum(sorted(r["share_pct"] for r in by_recording)[-2:])
     print(f"Verified SHA-256: {actual_sha}")

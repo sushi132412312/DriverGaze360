@@ -1,135 +1,70 @@
-# DriverGaze360 Table 6 消融实验复现
+# DriverGaze360 复现与改进
 
-本项目为课程 **MACHINE LEARNING 2609** 的论文复现作业，基于 CVPR 2026 论文 **DriverGaze360: Omnidirectional Driver Attention with Object-Level Guidance**（Govil, Stricker, Rambach）的官方开源代码，围绕 **Table 6** 消融实验开展受控子集复现，检验在全景驾驶员注意力预测中引入**被注视对象分割监督（Attended-Object Supervision）**的效果与边界。
+**MACHINE LEARNING 2609 · Team 404notfound**
 
-## 课程与团队信息
+郑子俊、孙致远、陈则霖
 
-- **课程**：`MACHINE LEARNING 2609`
-- **团队成员（Team Members）**：
+**[下载英文汇报 PPT（18 页，含演讲者备注）](https://github.com/sushi132412312/DriverGaze360/raw/refs/heads/main/docs/slides/DriverGaze360_Core_Ablations_and_Improvements_EN.pptx)** · [查看文件](docs/slides/DriverGaze360_Core_Ablations_and_Improvements_EN.pptx) · [最终指标 CSV](results/final/metrics.csv) · [首轮 A/B 归档](docs/ARCHIVED_AB.md) · [复现指南](docs/REPRODUCTION_GUIDE.md)
 
-| 姓名 | 学号 |
-|---|---|
-| 郑子俊 | `2260032070` |
-| 孙致远 | `2260031801` |
-| 陈则霖 | `2260032138` |
+我们在约 10% 的训练子集上复现了 CVPR 2026 论文 *DriverGaze360* 的 Table 6，比较三种监督方式。**预测被注视对象的 B 组在两个验证集上均优于全对象分割组 ObjSeg。** 与仅预测注意力的 A 组相比，B 在主验证集上改善了 KLD 和 CC，在补充验证集上改善了四项指标。
 
----
+## 最终汇报结果
 
-## 核心研究问题与实验范围
+A 只预测注意力图。ObjSeg 增加全对象分割监督，B 只对被注视对象增加分割监督。三组均取第 5 轮权重，按片段等权计算均值。KLD 越低越好，其他三项越高越好。
 
-- **核心问题**：在同一份约 10% 完整录制驾驶视频子集、相同单卡训练配置与固定 5 轮训练下，在纯注意力预测基线（**A 组：`Attention`**）基础上增加 7 类被注视对象分割辅助头（**B 组：`+ AttObjSeg.`**），能否改善驾驶员 360° 全景注意力预测？
-- **数据版本与抽样**：锁定 Hugging Face 数据集 [`dfki-av/drivergaze360`](https://huggingface.co/datasets/dfki-av/drivergaze360) commit `9c25c0e33f259ffb247829b290d289f63bf48c17`，保留官方地图划分并在各划分内部按完整录制随机抽样（种子 `123`），压缩媒体约 `35.67 GB`：
-  - `train`：29 / 306 段录制，6,066 / 61,784 片段（`9.82%`）
-  - `val`：5 / 71 段录制，6,138 / 60,002 片段（`10.23%`）
-- **关键训练设置**：Video Swin-S（Kinetics-400 预训练）+ 共享 3D 卷积解码器，16 帧 × 224 × 1120 全景 RGB 输入（跳过前 30 帧，滑窗步长 8 帧、重叠 8 帧），AdamW（`lr=1e-4`），AMP 混合精度，单卡 RTX 5090 32 GB，`batch size = 2`（原论文 `batch size = 4` 在单卡 B 组显存不足，两组统一调整为 2 重跑），固定训练 5 轮并预先锁定评估第 5 轮权重（`model_ep_4.pt`）。
-- **范围边界**：本次未训练原论文 Table 6 中间的 `+ ObjSeg.`（全对象分割）对照组，因此结论严格限定在当前约 10% 子集、单种子、5 轮训练下比较 A 与 B 的相对变化方向。
+| 验证集 | 模型 | KLD ↓ | CC ↑ | SIM ↑ | NSS ↑ |
+|---|---|---:|---:|---:|---:|
+| main5 | A | 2.0136 | 0.5522 | **0.4524** | **5.3958** |
+| main5 | ObjSeg | 2.2770 | 0.5221 | 0.4335 | 4.9529 |
+| main5 | B | **1.6828** | **0.5628** | 0.4419 | 5.2107 |
+| extra6 | A | 1.3783 | 0.6730 | 0.5556 | 6.8942 |
+| extra6 | ObjSeg | 1.5134 | 0.6693 | 0.5504 | 6.7651 |
+| extra6 | B | **1.1694** | **0.6956** | **0.5626** | **7.0256** |
 
----
+训练使用 29 段完整录制（6,066 个片段）、单张 RTX 5090、随机种子 123 和 5 轮训练。main5 有 5 段录制、6,138 个片段，最长两段占 85.17%。extra6 有 6 段录制、2,508 个片段，6 名驾驶员都未出现在训练子集中，其中 2 人也出现在 main5。两组合计 8,646 个不同片段。extra6 曾用于车辆状态实验，不能视为完全独立的盲测集。
 
-## 核心实验结果
+### 改进实验
 
-### 1. 第 5 轮配对评估（N = 6,138 验证片段）
+| PPT 页码 | 比较 | 主要结果 |
+|---|---|---|
+| 7 | 两个任务头共用一次解码 | RTX 5090 上，B 的 FP16 整网推理延迟下降 3.23%–3.47%。不计视频读取和解码时间。 |
+| 8–9 | B 的 5 轮权重平均与第 5 轮单独权重 | 11 段录制的 KLD 均下降。按片段计算，main5 下降 12.47%，extra6 下降 11.68%，但 extra6 的 SIM 和 NSS 也下降。 |
+| 10–12 | PG 固定平均最后 3 轮权重，NSS 损失权重从 0 调至 0.05 | 两个验证集的 NSS 分别提高 10.19% 和 10.31%，KLD 降低，CC 和 SIM 下降。 |
+| 13 | 用 85% 的视觉预测融合 15% 的车辆状态先验 | 两个验证集的 KLD 均降低。该方法需要额外车辆状态输入，应与纯 RGB 方案分开比较。 |
 
-| 指标 | 原论文 `Attention` | 原论文 `+ AttObjSeg.` | 本次 A 组 (`Attention`) | 本次 B 组 (`+ AttObjSeg.`) | B − A（相对变化） | 与论文方向 |
-|---|---:|---:|---:|---:|---:|---|
-| **KLD ↓** | 1.127 | 1.067 | 2.0047 | **1.6752** | **−0.3295** (−16.44%) | 一致（B 优） |
-| **CC ↑** | 0.654 | 0.667 | 0.5539 | **0.5623** | **+0.0085** (+1.53%) | 一致（B 优） |
-| **SIM ↑** | 0.510 | 0.515 | **0.4535** | 0.4417 | −0.0118 (−2.60%) | 相反（A 优） |
-| **NSS ↑** | 6.158 | 6.309 | **5.4073** | 5.2121 | −0.1951 (−3.61%) | 相反（A 优） |
+[最终指标表](results/final/metrics.csv)列出汇报所涉及的主要方法。A 和 B 的 `ep4` 从 0 计数，ObjSeg 的 `ep5` 从 1 计数，均指训练第 5 轮。`avg3` 和 `avg5` 分别表示平均最后 3 轮和全部 5 轮的模型参数。`PG_w005` 的 NSS 损失权重为 0.05。
 
-> 注：`CC` 差值 `+0.0085` 由未舍入原始均值（`0.56234537 − 0.55389155`）计算得出；B 组第 5 轮被注视对象分割头验证指标为 `IoU = 0.6649`、`Dice = 0.6765`。
+## 为什么首轮归档与 PPT 的数值不同？
 
-### 2. 多层级与跨轮次分析
+两次评估使用相同的 A、B 权重和相同的 6,138 个 main5 片段。最终汇报改用紧凑缓存重评，统计时应在同一行内比较 A 和 B。PPT 第 4、9、15 页给出了校准与阈值变化。
 
-- **结论概括**：在当前受控条件下，实验**部分复现了原论文 Table 6 报告的改善趋势**（KLD 降低 16.44%、CC 提升 0.0085；但 SIM 与 NSS 出现下降）。
-- **逐轮动态**：两组最低验证 KLD 均出现在第 1 轮（A `1.4918` vs B `1.4927`），第 3 轮起 B 的 KLD 持续低于 A；SIM 在前 4 轮由 B 领先，第 5 轮发生反转。
-- **跨录制稳健性**：5 段验证录制的平均 ΔKLD 均为负值，按 5 段录制等权重复算的四项指标方向与按片段等权一致（KLD `2.1264 → 1.7954`，CC `0.5340 → 0.5371`，SIM `0.4345 → 0.4151`，NSS `5.1959 → 4.9341`）；但逐片段统计仅 `3,402 / 6,138`（`55.43%`）由 B 改善，全片段中位数 ΔKLD 为 `−0.0475`，且最长两段录制合计占 `85.17%` 的验证片段，最短录制 `C003/012/001-2` 仅含 14 个片段。
+| 评估版本 | A 的 KLD | B 的 KLD | KLD > 5 的片段数（A → B） | 可查材料 |
+|---|---:|---:|---:|---|
+| 首轮归档 | 2.0047 | 1.6752 | 669 → 391 | [逐片段结果](results/batch-2/comparison/per_clip.csv) · [图表与案例](docs/ARCHIVED_AB.md) |
+| 最终汇报 | 2.0136 | 1.6828 | 693 → 386 | [汇总指标](results/final/metrics.csv) · [英文 PPT](docs/slides/DriverGaze360_Core_Ablations_and_Improvements_EN.pptx) |
 
-### 3. 可视化结果预览
+B 组有 21 个片段从阈值以上降到阈值以内，另有 16 个片段跨到阈值以上。因此高误差片段总数净减少 5 个。
 
-#### 五轮验证指标变化与跨录制 ΔKLD 分布
+## 如何验证
 
-![五轮验证 KLD 与 SIM 变化曲线](results/figures/fig01_epochs_kld_sim.png)
+仓库提供首轮 A/B 的训练、评估代码和归档数据。最终阶段提供汇报和汇总指标。新增的 ObjSeg、PG、权重平均与车辆先验实验没有随仓库提供完整训练和评估流程。原始视频和模型权重也未上传。
 
-![五段验证录制平均 ΔKLD](results/figures/fig03_recordings_delta_kld.png)
-
-#### 真实预测热力图对照（正例 vs 反例）
-
-- **正例（`C004/004/001`，帧 `016518`）**：KLD `2.3560 → 1.9508`，NSS `2.7633 → 3.9286`，B 组在黑色 SUV 左尾侧的响应更接近真值热点。
-
-![正向案例 case-04](results/batch-2/comparison/case-04.png)
-
-- **反例（`C004/004/001`，帧 `006702`）**：KLD `0.5100 → 0.8995`，SIM `0.6363 → 0.4477`，B 组热点覆盖前车但空间分布偏宽，导致分布重叠度与峰值响应下降。
-
-![反向案例 case-03](results/batch-2/comparison/case-03.png)
-
----
-
-## 仓库结构
-
-```text
-.
-├── main.py                      # 训练与推理入口
-├── train.py                     # 训练与验证主循环
-├── losses.py                    # 显著性损失（KLD + 1 - CC）与分割损失（Weighted CE + Jaccard + Dice）
-├── dataset/                     # 全景数据加载与单进程 RGB 缩放缓存
-├── models/                      # DriverGaze360 网络（Video Swin-S + 共享 3D 解码器 + 双任务头）
-├── utils/                       # 数据读取、评价指标（KLD/CC/SIM/NSS/IoU/Dice）与日志工具
-├── scripts/
-│   ├── prepare_dataset.sh       # 上游全量数据集解包脚本
-│   ├── prepare_repro_subset.py  # 约 10% 完整录制子集抽样、下载、解包与校验
-│   ├── align_repro_frames.py    # 按 sim_gaze_df.csv 对齐视频帧并剥离无标注尾帧
-│   ├── run_repro.sh             # A/B 两组单卡 5 轮统一复现脚本
-│   ├── compare_repro.py         # 第 5 轮配对评估与案例对比图导出
-│   ├── verify_results.py        # 零第三方依赖，校验 SHA-256 与 6,138 配对数据并重建汇总表
-│   └── plot_figures.py          # 从 results/tables/*.csv 绘制统计图表
-├── docs/
-│   └── REPRODUCTION_GUIDE.md    # 详细环境安装、子集准备、训练与评估指南
-└── results/
-    ├── environment.txt          # 实际训练机 Python 依赖清单
-    ├── subset_manifest.json     # 数据集版本与 29 训练 / 5 验证录制清单
-    ├── batch-2/                 # 真实训练日志（A.log / B.log）、SHA-256 与 comparison 配对结果
-    ├── tables/                  # 01_split.csv ~ 05_cases.csv 统计汇总表
-    └── figures/                 # 5 张高分辨率统计分析图
-```
-
-> 注：单轮模型权重（约 693 MB/个）、TensorBoard 原始事件文件及原始视频数据未纳入 Git 版本控制，可通过下方流程完整重现。
-
----
-
-## 快速验证与复现
-
-### 1. 一键复算与校验归档实验数据（无需 GPU）
+在仓库根目录使用 Python 3.12 执行下面的只读检查，无需 GPU、外部数据或第三方库。
 
 ```bash
-python scripts/verify_results.py
-python scripts/plot_figures.py
+python scripts/verify_results.py --check
 ```
 
-### 2. 从头复现训练与配对评估（需 NVIDIA GPU 与 Hugging Face 数据权限）
+脚本校验[子集清单](results/subset_manifest.json)的 SHA-256，从[两组训练日志](results/batch-2/)和配对结果复算 10 条轮次记录、6,138 个片段、5 段录制，并与[五张归档表](results/tables/)逐一对照。检查范围限于首轮 A/B。
 
-完整步骤请参阅 [docs/REPRODUCTION_GUIDE.md](docs/REPRODUCTION_GUIDE.md)，核心命令如下：
+如需重建表格、绘图或从头训练，请参阅[复现指南](docs/REPRODUCTION_GUIDE.md)。训练入口为 [run_repro.sh](scripts/run_repro.sh)，配对评估入口为 [compare_repro.py](scripts/compare_repro.py)。两者默认采用归档实验的批量大小 2。
 
-```bash
-export DG_WORK=/data/drivergaze360-repro
-python scripts/prepare_repro_subset.py plan "$DG_WORK"
-python scripts/prepare_repro_subset.py fetch "$DG_WORK"
-BATCH_SIZE=2 bash scripts/run_repro.sh "$DG_WORK"
-python -m scripts.compare_repro "$DG_WORK" --training-batch-size 2
-```
+## 来源与许可
 
----
+模型与基础训练框架修改自 [dfki-av/drivergaze360](https://github.com/dfki-av/drivergaze360)。仓库 [LICENSE](LICENSE) 标注为 **CC BY-NC-SA 4.0**。数据集与访问条件见 [Hugging Face 数据集页面](https://huggingface.co/datasets/dfki-av/drivergaze360)。
 
-## 局限性与后续工作
-
-1. **缺少 `+ ObjSeg.` 对照组**：当前仅对比 `Attention` 与 `+ AttObjSeg.`，后续优先补跑全对象分割组以区分“任意多任务分割”与“仅监督被注视对象”的净贡献。
-2. **训练轮数与样本自由度**：受显存与计算预算限制，本次采用 `batch size = 2`、单随机种子、5 轮短训练及 5 段验证录制，后续计划扩展多种子、20 轮训练与更多验证录制以检验跨场景稳健性。
-
----
-
-## 引用与开源许可
-
-本仓库模型与基础训练框架修改自上游官方仓库 [`dfki-av/drivergaze360`](https://github.com/dfki-av/drivergaze360)，沿用其 **CC BY-SA 4.0** 许可协议（详见 [LICENSE](LICENSE)）。如使用相关代码或数据，请引用原论文：
+<details>
+<summary>原论文引用（BibTeX）</summary>
 
 ```bibtex
 @InProceedings{Govil_2026_CVPR,
@@ -141,3 +76,5 @@ python -m scripts.compare_repro "$DG_WORK" --training-batch-size 2
     pages     = {39786-39795}
 }
 ```
+
+</details>

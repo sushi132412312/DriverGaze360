@@ -2,12 +2,12 @@
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
-    echo "Usage: bash scripts/run_repro.sh WORK_DIR (optional BATCH_SIZE=4)" >&2
+    echo "Usage: bash scripts/run_repro.sh WORK_DIR (default BATCH_SIZE=2)" >&2
     exit 2
 fi
 work=$(realpath "$1")
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-batch=${BATCH_SIZE:-4}
+batch=${BATCH_SIZE:-2}
 if [[ ! $batch =~ ^[1-9][0-9]*$ ]]; then
     echo "BATCH_SIZE must be a positive integer." >&2
     exit 2

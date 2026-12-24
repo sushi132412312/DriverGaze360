@@ -129,7 +129,7 @@ def evaluate(dataset, model_a, model_b, device):
     return report, examples, worst
 
 
-def write_report(out, manifest, dataset, report, examples, worst, training_batch_size=4):
+def write_report(out, manifest, dataset, report, examples, worst, training_batch_size=2):
     out.mkdir(parents=True, exist_ok=True)
     with (out / "per_clip.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=report[0].keys())
@@ -171,7 +171,7 @@ def write_report(out, manifest, dataset, report, examples, worst, training_batch
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("work_dir", type=Path)
-    parser.add_argument("--training-batch-size", type=int, default=4)
+    parser.add_argument("--training-batch-size", type=int, default=2)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     args = parser.parse_args()
     work_dir = args.work_dir.resolve()

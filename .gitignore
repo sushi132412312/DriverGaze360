@@ -36,6 +36,7 @@ dataset/val/
 
 # Local office / presentation files and temporary locks
 *.pptx
+!docs/slides/DriverGaze360_Core_Ablations_and_Improvements_EN.pptx
 *.pdf
 ~$*
 .~lock.*

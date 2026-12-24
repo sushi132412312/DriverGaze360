@@ -24,7 +24,7 @@ dependencies = [
                                         # ⚠️ 当前代码未直接使用
     "kornia>=0.8.1",                    # 可微计算机视觉库：图像增强、几何变换等
                                         # ⚠️ 当前代码未直接使用（当前用 torchvision.transforms 代替）
-    "numpy>=2.3.2",                     # 数值计算基础库
+    "numpy>=1.26.4",                     # 数值计算基础库
                                         # 使用位置：utils/tflogger.py（图像数组处理）、train.py
     "pandas>=2.3.2",                    # 表格数据处理库
                                         # 使用位置：dataset/dataset.py 读取 sim_gaze_df.csv
