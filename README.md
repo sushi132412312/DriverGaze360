@@ -4,7 +4,7 @@
 
 郑子俊、孙致远、陈则霖
 
-**[下载英文汇报 PPT（18 页，含演讲者备注）](https://github.com/sushi132412312/DriverGaze360/raw/refs/heads/main/docs/slides/DriverGaze360_Core_Ablations_and_Improvements_EN.pptx)** · [查看文件](docs/slides/DriverGaze360_Core_Ablations_and_Improvements_EN.pptx) · [最终指标 CSV](results/final/metrics.csv) · [首轮 A/B 归档](docs/ARCHIVED_AB.md) · [复现指南](docs/REPRODUCTION_GUIDE.md)
+**[下载英文汇报 PPT（18 页，含演讲者备注）](https://github.com/sushi132412312/DriverGaze360/raw/refs/heads/main/docs/slides/DriverGaze360_Core_Ablations_and_Improvements_EN.pptx)** · [查看文件](docs/slides/DriverGaze360_Core_Ablations_and_Improvements_EN.pptx) · [最终指标 CSV](results/final/metrics.csv) · [首轮 A/B 归档](docs/ARCHIVED_AB.md) · [PG 与 ObjSeg 训练](docs/EXTENDED_EXPERIMENTS.md) · [首轮复现](docs/REPRODUCTION_GUIDE.md)
 
 我们在约 10% 的训练子集上复现了 CVPR 2026 论文 *DriverGaze360* 的 Table 6，比较三种监督方式。**预测被注视对象的 B 组在两个验证集上均优于全对象分割组 ObjSeg。** 与仅预测注意力的 A 组相比，B 在主验证集上改善了 KLD 和 CC，在补充验证集上改善了四项指标。
 
@@ -45,19 +45,35 @@ A 只预测注意力图。ObjSeg 增加全对象分割监督，B 只对被注视
 
 B 组有 21 个片段从阈值以上降到阈值以内，另有 16 个片段跨到阈值以上。因此高误差片段总数净减少 5 个。
 
-## 如何验证
+## 如何复现
 
-仓库提供首轮 A/B 的训练、评估代码和归档数据。最终阶段提供汇报和汇总指标。新增的 ObjSeg、PG、权重平均与车辆先验实验没有随仓库提供完整训练和评估流程。原始视频和模型权重也未上传。
+| 任务 | 入口 | 需要的数据 |
+|---|---|---|
+| 检查汇报结果 | [逐录制指标](results/final/per_recording.csv) · [按轮训练记录](results/final/training/) | 克隆仓库即可 |
+| 训练 ObjSeg、PG 与 PG w0 | [扩展实验指南](docs/EXTENDED_EXPERIMENTS.md) · [模型](models/drivergaze360_pg.py) · [训练循环](experiments/fast_train_pg.py) | 固定的 29 段训练录制和 11 段验证录制 |
+| 重建全部 24 行汇报指标 | [完整流程](docs/EXTENDED_EXPERIMENTS.md) · [参数平均](experiments/averaging.py) · [车辆状态先验](experiments/priors.py) | 另需首轮 A/B 的 10 个检查点 |
+| 从零训练 A/B | [首轮指南](docs/REPRODUCTION_GUIDE.md) · [训练脚本](scripts/run_repro.sh) · [配对评估](scripts/compare_repro.py) | 原始子集与 GPU |
 
-在仓库根目录使用 Python 3.12 执行下面的只读检查，无需 GPU、外部数据或第三方库。
+在仓库根目录用 Python 3.12 执行以下只读检查，无需安装第三方库。第一条复算首轮 6,138 个配对片段，第二条检查额外实验的 15 条轮次记录，再用 132 条分录制统计重建最终指标表。
 
 ```bash
 python scripts/verify_results.py --check
+python -m experiments verify
 ```
 
-脚本校验[子集清单](results/subset_manifest.json)的 SHA-256，从[两组训练日志](results/batch-2/)和配对结果复算 10 条轮次记录、6,138 个片段、5 段录制，并与[五张归档表](results/tables/)逐一对照。检查范围限于首轮 A/B。
+安装[实验依赖](experiments/requirements.txt)后，可用 `python -m experiments smoke` 在 CPU 上检查三种完整模型的训练和评估路径。它使用小尺寸合成样本，无需下载数据或权重。
 
-如需重建表格、绘图或从头训练，请参阅[复现指南](docs/REPRODUCTION_GUIDE.md)。训练入口为 [run_repro.sh](scripts/run_repro.sh)，配对评估入口为 [compare_repro.py](scripts/compare_repro.py)。两者默认采用归档实验的批量大小 2。
+在训练机上复现新增实验时，按[扩展实验指南](docs/EXTENDED_EXPERIMENTS.md)安装 CUDA 版 PyTorch 并获取数据集访问权限后运行下面的命令。
+
+```bash
+hf auth login
+export EXT="$HOME/dg360-extended"
+python -m experiments reproduce "$EXT" --download
+```
+
+该命令完成缓存、三组训练、权重平均和两组验证集的评估，生成 8 行新增实验指标。如有首轮模型，追加 `--ab-runs "$DG_WORK/runs/batch-2"` 即可重建全部 24 行，并在 `$EXT/report/delta_vs_reference.csv` 查看与汇报的差异。原始视频、训练标注和大体积权重需自行取得或生成。
+
+历史缓存缺少逐段 JPEG 质量日志。新流程默认训练 Q96、验证 Q98，并保存每段的实际设置。重训结果可能与归档略有差异，详见[复现范围](docs/EXTENDED_EXPERIMENTS.md#7-复现范围)。
 
 ## 来源与许可
 

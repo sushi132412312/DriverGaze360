@@ -1,4 +1,6 @@
 *.sh text eol=lf
 *.pptx binary
 results/tables/*.csv text eol=lf
+results/final/**/*.csv text eol=lf
+experiments/*.csv text eol=lf
 results/subset_manifest.json binary

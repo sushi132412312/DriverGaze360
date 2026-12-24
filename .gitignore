@@ -29,6 +29,11 @@ ENV/
 events.out.tfevents*
 .dg360-rgb-*
 work/
+compact/
+priors/
+*.npz
+*.pt.tmp
+runs/
 subset/
 unannotated/
 dataset/train/

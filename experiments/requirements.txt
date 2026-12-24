@@ -1,0 +1,16 @@
+# Python 3.12. Install torch and torchvision from the desired PyTorch index first.
+# Exact versions of the packages imported by the reproduction and its smoke test.
+torch==2.10.0
+torchvision==0.25.0
+numpy==1.26.4
+pandas==3.0.1
+opencv-python==4.11.0.86
+pillow==12.1.1
+matplotlib==3.10.8
+segmentation-models-pytorch==0.5.0
+torcheval==0.0.7
+timm==1.0.32
+huggingface-hub==0.36.2
+tqdm==4.67.3
+PyYAML==6.0.3
+tensorboard==2.20.0

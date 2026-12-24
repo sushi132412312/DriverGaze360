@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [首轮结果与案例](ARCHIVED_AB.md) · [英文汇报](slides/DriverGaze360_Core_Ablations_and_Improvements_EN.pptx)
 
-以下命令从仓库根目录执行。**本指南对应原始缓存的 A/B 实验。** 最终汇报还包含紧凑缓存重评、ObjSeg、PG 和第二个验证集。那些实验的[汇总表](../results/final/metrics.csv)不由本页脚本生成。
+以下命令从仓库根目录执行。**本指南对应原始缓存的 A/B 实验。** 最终汇报还包含紧凑缓存重评、ObjSeg、PG 和第二个验证集。请按[扩展实验指南](EXTENDED_EXPERIMENTS.md)重建[最终汇总表](../results/final/metrics.csv)。复现全表时请保留本页训练生成的十个检查点。
 
 ## 1. 离线检查已归档结果
 
